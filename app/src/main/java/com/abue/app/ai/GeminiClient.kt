@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 object GeminiClient {
     private const val TAG = "Abue"
     private const val ENDPOINT =
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent"
     private const val MAX_IMAGE_DIM = 1280
     private const val JPEG_QUALITY = 85
 
@@ -101,9 +101,9 @@ object GeminiClient {
                                 JSONArray().apply {
                                     put(
                                         JSONObject().put(
-                                            "inline_data",
+                                            "inlineData",
                                             JSONObject()
-                                                .put("mime_type", "image/jpeg")
+                                                .put("mimeType", "image/jpeg")
                                                 .put("data", base64Image)
                                         )
                                     )
@@ -116,13 +116,16 @@ object GeminiClient {
                 put(
                     "generationConfig",
                     JSONObject().apply {
-                        put("responseMimeType", "application/json")
-                        put("responseSchema", Prompts.buildAnalysisSchema())
-                        put("temperature", 0.2)
                         put(
-                            "thinkingConfig",
-                            JSONObject().put("thinkingBudget", 0)
+                            "responseFormat",
+                            JSONObject().put(
+                                "text",
+                                JSONObject()
+                                    .put("mimeType", "APPLICATION_JSON")
+                                    .put("schema", Prompts.buildAnalysisSchema())
+                            )
                         )
+                        put("thinkingConfig", JSONObject().put("thinkingLevel", "low"))
                     }
                 )
             }
@@ -151,15 +154,15 @@ object GeminiClient {
         }
 
         runCatching {
-            val firstUserParts = JSONArray().apply {
+            val parts = JSONArray().apply {
                 val imageFile = File(document.imagePath)
                 if (imageFile.exists() && imageFile.length() > 0) {
                     val base64 = Base64.encodeToString(imageFile.readBytes(), Base64.NO_WRAP)
                     put(
                         JSONObject().put(
-                            "inline_data",
+                            "inlineData",
                             JSONObject()
-                                .put("mime_type", "image/jpeg")
+                                .put("mimeType", "image/jpeg")
                                 .put("data", base64)
                         )
                     )
@@ -170,40 +173,18 @@ object GeminiClient {
                         "Datos extraídos: ${document.toPromptContextJson()}"
                     )
                 )
-            }
-
-            val contents = JSONArray().apply {
-                put(
-                    JSONObject()
-                        .put("role", "user")
-                        .put("parts", firstUserParts)
-                )
-                put(
-                    JSONObject()
-                        .put("role", "model")
-                        .put(
-                            "parts",
-                            JSONArray().put(JSONObject().put("text", document.resumenVoz))
+                if (history.isNotEmpty()) {
+                    val transcript = JSONArray()
+                    for (message in history) {
+                        transcript.put(
+                            JSONObject()
+                                .put("role", if (message.fromUser) "user" else "assistant")
+                                .put("text", message.text)
                         )
-                )
-                history.forEach { msg ->
-                    put(
-                        JSONObject()
-                            .put("role", if (msg.fromUser) "user" else "model")
-                            .put(
-                                "parts",
-                                JSONArray().put(JSONObject().put("text", msg.text))
-                            )
-                    )
+                    }
+                    put(JSONObject().put("text", "Historial de la conversación: $transcript"))
                 }
-                put(
-                    JSONObject()
-                        .put("role", "user")
-                        .put(
-                            "parts",
-                            JSONArray().put(JSONObject().put("text", question))
-                        )
-                )
+                put(JSONObject().put("text", "Pregunta actual: $question"))
             }
 
             val payload = JSONObject().apply {
@@ -216,16 +197,10 @@ object GeminiClient {
                         )
                     )
                 )
-                put("contents", contents)
+                put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
                 put(
                     "generationConfig",
-                    JSONObject().apply {
-                        put("temperature", 0.4)
-                        put(
-                            "thinkingConfig",
-                            JSONObject().put("thinkingBudget", 0)
-                        )
-                    }
+                    JSONObject().put("thinkingConfig", JSONObject().put("thinkingLevel", "low"))
                 )
             }
 
@@ -246,16 +221,30 @@ object GeminiClient {
             client.newCall(request).execute().use { response ->
                 val rawBody = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    Log.e(TAG, "Gemini HTTP ${response.code}: $rawBody")
-                    throw IllegalStateException("No pude leer el papel, intente con más luz.")
+                    Log.e(TAG, "Gemini HTTP ${response.code}")
+                    val message = if (BuildConfig.DEBUG) {
+                        val detail = runCatching {
+                            JSONObject(rawBody).optJSONObject("error")?.optString("message")
+                        }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+                            ?.replace(apiKey, "[clave oculta]")?.take(500)
+                        "Gemini HTTP ${response.code}: ${detail ?: "El servidor no envió detalles."}"
+                    } else {
+                        "No pude leer el papel, intente con más luz."
+                    }
+                    throw IllegalStateException(message)
                 }
 
                 val root = JSONObject(rawBody)
                 val candidates = root.optJSONArray("candidates")
                 val firstCandidate = candidates?.optJSONObject(0)
                 val content = firstCandidate?.optJSONObject("content")
-                val parts = content?.optJSONArray("parts")
-                val text = parts?.optJSONObject(0)?.optString("text").orEmpty()
+                val text = buildString {
+                    val parts = content?.optJSONArray("parts") ?: return@buildString
+                    for (i in 0 until parts.length()) {
+                        val part = parts.optJSONObject(i) ?: continue
+                        if (!part.optBoolean("thought")) append(part.optString("text"))
+                    }
+                }
                 if (text.isBlank()) {
                     throw IllegalStateException("No pude entender el papel, intente otra foto.")
                 }

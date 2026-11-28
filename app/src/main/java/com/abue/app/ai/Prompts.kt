@@ -34,74 +34,50 @@ object Prompts {
     }
 
     fun buildAnalysisSchema(): JSONObject = JSONObject().apply {
-        put("type", "OBJECT")
+        put("type", "object")
         put(
             "properties",
             JSONObject().apply {
                 put(
                     "tipo",
                     JSONObject().apply {
-                        put("type", "STRING")
+                        put("type", "string")
                         put(
                             "enum",
                             JSONArray(listOf("cita_medica", "factura", "recibo", "receta", "otro"))
                         )
                     }
                 )
-                put("titulo", JSONObject().put("type", "STRING"))
-                put("resumen_voz", JSONObject().put("type", "STRING"))
-                put(
-                    "fecha",
-                    JSONObject().put("type", "STRING").put("nullable", true)
-                )
-                put(
-                    "hora",
-                    JSONObject().put("type", "STRING").put("nullable", true)
-                )
-                put(
-                    "fecha_limite_pago",
-                    JSONObject().put("type", "STRING").put("nullable", true)
-                )
-                put(
-                    "monto",
-                    JSONObject().put("type", "NUMBER").put("nullable", true)
-                )
-                put(
-                    "moneda",
-                    JSONObject().put("type", "STRING").put("nullable", true)
-                )
-                put(
-                    "lugar",
-                    JSONObject().put("type", "STRING").put("nullable", true)
-                )
-                put(
-                    "institucion",
-                    JSONObject().put("type", "STRING").put("nullable", true)
-                )
-                put(
-                    "profesional",
-                    JSONObject().put("type", "STRING").put("nullable", true)
-                )
+                put("titulo", JSONObject().put("type", "string"))
+                put("resumen_voz", JSONObject().put("type", "string"))
+                put("fecha", nullableType("string"))
+                put("hora", nullableType("string"))
+                put("fecha_limite_pago", nullableType("string"))
+                put("monto", nullableType("number"))
+                put("moneda", nullableType("string"))
+                put("lugar", nullableType("string"))
+                put("institucion", nullableType("string"))
+                put("profesional", nullableType("string"))
                 put(
                     "recordatorios_sugeridos",
                     JSONObject().apply {
-                        put("type", "ARRAY")
+                        put("type", "array")
                         put(
                             "items",
                             JSONObject().apply {
-                                put("type", "OBJECT")
+                                put("type", "object")
                                 put(
                                     "properties",
                                     JSONObject().apply {
                                         put(
                                             "fecha_hora",
                                             JSONObject()
-                                                .put("type", "STRING")
+                                                .put("type", "string")
                                                 .put("description", "YYYY-MM-DDTHH:mm hora local")
                                         )
                                         put(
                                             "mensaje_voz",
-                                            JSONObject().put("type", "STRING")
+                                            JSONObject().put("type", "string")
                                         )
                                     }
                                 )
@@ -120,6 +96,9 @@ object Prompts {
             JSONArray(listOf("tipo", "titulo", "resumen_voz", "recordatorios_sugeridos"))
         )
     }
+
+    private fun nullableType(type: String): JSONObject =
+        JSONObject().put("type", JSONArray().put(type).put("null"))
 
     fun buildChatSystemInstruction(): String {
         val fechaHoy = ZonedDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE)

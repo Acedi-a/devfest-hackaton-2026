@@ -27,7 +27,7 @@
 | minSdk / target / compile | **26 / 35 / 35** |
 | Build | Gradle (Kotlin DSL) **8.11.1** · AGP **8.7.3** · Kotlin **2.0.21** (plugin `org.jetbrains.kotlin.plugin.compose`) |
 | Compose BOM | `androidx.compose:compose-bom:2024.12.01` |
-| IA | **Gemini 2.5 Flash** vía **REST directo** (`generateContent`), sin backend |
+| IA | **Gemini 3.8 Flash** vía **REST directo** (`generateContent`), sin backend |
 | HTTP | **OkHttp 4.12.0** + `org.json` (incluido en Android, sin plugin de serialización) |
 | Async | Kotlin Coroutines (`kotlinx-coroutines-android:1.9.0`) |
 | Cámara | `ActivityResultContracts.TakePicture()` + `FileProvider` (no CameraX) |
@@ -194,7 +194,7 @@ Paquete / applicationId: **`com.abue.app`**.
 
 Endpoint:
 ```
-POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent
+POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent
 Header: x-goog-api-key: <BuildConfig.GEMINI_API_KEY>
 Content-Type: application/json
 ```
@@ -207,18 +207,19 @@ Timeouts OkHttp: connect 15 s, read 60 s. Toda llamada en `Dispatchers.IO`. Erro
   "contents": [{
     "role": "user",
     "parts": [
-      {"inline_data": {"mime_type": "image/jpeg", "data": "<BASE64>"}},
+      {"inlineData": {"mimeType": "image/jpeg", "data": "<BASE64>"}},
       {"text": "<PROMPT_ANALISIS con fecha actual inyectada>"}
     ]
   }],
   "generationConfig": {
-    "responseMimeType": "application/json",
-    "responseSchema": { ...ver 6.2... },
-    "temperature": 0.2
+    "responseFormat": {
+      "text": {"mimeType": "APPLICATION_JSON", "schema": "<JSON Schema de la sección 6.2>"}
+    },
+    "thinkingConfig": {"thinkingLevel": "low"}
   }
 }
 ```
-Respuesta: `candidates[0].content.parts[0].text` → es un string JSON → parsear con `JSONObject`.
+Sustituir `schema` por el objeto JSON Schema. Concatenar las partes de texto de `candidates[0].content.parts`, excepto las marcadas `thought`, y parsear la respuesta con `JSONObject`.
 
 **PROMPT_ANALISIS** (en `Prompts.kt`):
 ```
@@ -235,29 +236,29 @@ Reglas:
   p.ej. "Le recuerdo que mañana a las 3 de la tarde tiene cita con el cardiólogo en el Hospital Obrero."
 ```
 
-### 6.2 responseSchema
+### 6.2 JSON Schema
 ```json
 {
-  "type": "OBJECT",
+  "type": "object",
   "properties": {
-    "tipo": {"type": "STRING", "enum": ["cita_medica", "factura", "recibo", "receta", "otro"]},
-    "titulo": {"type": "STRING"},
-    "resumen_voz": {"type": "STRING"},
-    "fecha": {"type": "STRING", "nullable": true},
-    "hora": {"type": "STRING", "nullable": true},
-    "fecha_limite_pago": {"type": "STRING", "nullable": true},
-    "monto": {"type": "NUMBER", "nullable": true},
-    "moneda": {"type": "STRING", "nullable": true},
-    "lugar": {"type": "STRING", "nullable": true},
-    "institucion": {"type": "STRING", "nullable": true},
-    "profesional": {"type": "STRING", "nullable": true},
+    "tipo": {"type": "string", "enum": ["cita_medica", "factura", "recibo", "receta", "otro"]},
+    "titulo": {"type": "string"},
+    "resumen_voz": {"type": "string"},
+    "fecha": {"type": ["string", "null"]},
+    "hora": {"type": ["string", "null"]},
+    "fecha_limite_pago": {"type": ["string", "null"]},
+    "monto": {"type": ["number", "null"]},
+    "moneda": {"type": ["string", "null"]},
+    "lugar": {"type": ["string", "null"]},
+    "institucion": {"type": ["string", "null"]},
+    "profesional": {"type": ["string", "null"]},
     "recordatorios_sugeridos": {
-      "type": "ARRAY",
+      "type": "array",
       "items": {
-        "type": "OBJECT",
+        "type": "object",
         "properties": {
-          "fecha_hora": {"type": "STRING", "description": "YYYY-MM-DDTHH:mm hora local"},
-          "mensaje_voz": {"type": "STRING"}
+          "fecha_hora": {"type": "string", "description": "YYYY-MM-DDTHH:mm hora local"},
+          "mensaje_voz": {"type": "string"}
         },
         "required": ["fecha_hora", "mensaje_voz"]
       }
@@ -269,8 +270,8 @@ Reglas:
 
 ### 6.3 chat
 - `systemInstruction`: *"Eres Abue, un asistente cariñoso y paciente para adultos mayores. Responde en español simple, tratando de usted, en máximo 2-3 frases cortas, sin markdown, sin emojis, sin listas. Responde solo con información del documento; si no está, dilo con amabilidad. Hoy es {FECHA_HOY}."*
-- `contents`: turno 1 user = imagen + "Datos extraídos: {json}"; turno 1 model = resumen_voz; luego historial user/model alternado; último = pregunta.
-- `generationConfig.temperature = 0.4`. Respuesta en texto plano.
+- `contents`: un turno de usuario con la imagen si está disponible, datos extraídos, historial como contexto y la pregunta actual.
+- `generationConfig.thinkingConfig.thinkingLevel = "low"`. Respuesta en texto plano.
 
 ---
 
