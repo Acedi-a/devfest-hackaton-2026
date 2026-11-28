@@ -46,7 +46,8 @@ data class DocumentInfo(
     val profesional: String?,
     val recordatoriosSugeridos: List<SuggestedReminder>,
     val imagePath: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val textoCompleto: String? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -61,6 +62,7 @@ data class DocumentInfo(
         put("lugar", lugar ?: JSONObject.NULL)
         put("institucion", institucion ?: JSONObject.NULL)
         put("profesional", profesional ?: JSONObject.NULL)
+        put("texto_completo", textoCompleto ?: JSONObject.NULL)
         put(
             "recordatorios_sugeridos",
             JSONArray().apply { recordatoriosSugeridos.forEach { put(it.toJson()) } }
@@ -81,6 +83,7 @@ data class DocumentInfo(
         put("lugar", lugar ?: JSONObject.NULL)
         put("institucion", institucion ?: JSONObject.NULL)
         put("profesional", profesional ?: JSONObject.NULL)
+        put("texto_completo", textoCompleto ?: JSONObject.NULL)
     }
 
     companion object {
@@ -109,7 +112,8 @@ data class DocumentInfo(
                 profesional = json.optNullableString("profesional"),
                 recordatoriosSugeridos = suggested,
                 imagePath = json.optString("image_path", ""),
-                createdAt = json.optLong("created_at", System.currentTimeMillis())
+                createdAt = json.optLong("created_at", System.currentTimeMillis()),
+                textoCompleto = json.optNullableString("texto_completo")
             )
         }
     }

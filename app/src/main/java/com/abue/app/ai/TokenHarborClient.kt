@@ -47,6 +47,7 @@ object TokenHarborClient {
                 append("fecha (YYYY-MM-DD o null), hora (HH:mm o null), fecha_limite_pago (YYYY-MM-DD o null), ")
                 append("monto (number o null), moneda (string o null), lugar (string o null), ")
                 append("institucion (string o null), profesional (string o null), ")
+                append("texto_completo (string con TODO el texto y datos visibles en el papel: paciente, doctor, especialidad, número de ficha/cuenta/recibo, dirección, teléfono, horario, notas, indicaciones, ítems, requisitos, etc., sin omitir nada), ")
                 append("recordatorios_sugeridos (array de objetos {\"fecha_hora\": \"YYYY-MM-DDTHH:mm\", \"mensaje_voz\": \"string\"}).")
             }
 
@@ -69,7 +70,7 @@ object TokenHarborClient {
             val payload = JSONObject().apply {
                 put("model", MODEL)
                 put("temperature", 0.2)
-                put("max_tokens", 700)
+                put("max_tokens", 1200)
                 put(
                     "messages",
                     JSONArray().put(
