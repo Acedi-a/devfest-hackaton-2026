@@ -44,6 +44,8 @@ fun BigButton(
     @DrawableRes iconRes: Int? = null,
     enabled: Boolean = true
 ) {
+    val resolvedContentColor = if (enabled) contentColor else Color(0xFF37474F)
+
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -53,7 +55,9 @@ fun BigButton(
         ),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
-            contentColor = contentColor
+            contentColor = contentColor,
+            disabledContainerColor = Color(0xFFCFD8DC),
+            disabledContentColor = Color(0xFF37474F)
         ),
         shape = RoundedCornerShape(20.dp),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
@@ -69,7 +73,7 @@ fun BigButton(
                 Icon(
                     painter = painterResource(id = iconRes),
                     contentDescription = null,
-                    tint = contentColor,
+                    tint = resolvedContentColor,
                     modifier = Modifier.size(28.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
@@ -79,6 +83,7 @@ fun BigButton(
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold,
+                color = resolvedContentColor,
                 textAlign = TextAlign.Center
             )
         }

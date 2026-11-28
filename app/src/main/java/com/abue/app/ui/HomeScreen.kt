@@ -119,7 +119,8 @@ fun HomeScreen(
                     Text(
                         text = "Cambiar mi nombre",
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = AbueColors.PrimaryDark
                     )
                 }
             }
@@ -162,6 +163,7 @@ fun HomeScreen(
                             text = "Activar permisos ahora",
                             fontSize = 21.sp,
                             fontWeight = FontWeight.Bold,
+                            color = Color.White,
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     }
@@ -235,14 +237,23 @@ fun HomeScreen(
                         onUpdateUserName(nameInput)
                         showNameDialog = false
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AbueColors.Primary,
+                        contentColor = Color.White
+                    ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("Guardar", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Guardar",
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showNameDialog = false }) {
-                    Text("Cancelar", fontSize = 20.sp)
+                    Text("Cancelar", fontSize = 20.sp, color = AbueColors.PrimaryDark)
                 }
             }
         )

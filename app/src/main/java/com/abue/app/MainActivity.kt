@@ -271,8 +271,19 @@ class MainActivity : ComponentActivity() {
                     )
                 },
                 confirmButton = {
-                    Button(onClick = { errorMessage = null }) {
-                        Text("Entendido", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = { errorMessage = null },
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = AbueColors.Primary,
+                            contentColor = androidx.compose.ui.graphics.Color.White
+                        )
+                    ) {
+                        Text(
+                            text = "Entendido",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = androidx.compose.ui.graphics.Color.White
+                        )
                     }
                 }
             )

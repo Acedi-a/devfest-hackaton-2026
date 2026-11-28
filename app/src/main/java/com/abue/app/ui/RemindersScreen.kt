@@ -235,7 +235,8 @@ private fun ReminderCard(
                     Text(
                         text = "Ver papel y preguntar",
                         fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                 }
             }
@@ -255,7 +256,8 @@ private fun ReminderCard(
                 Text(
                     text = "Borrar recordatorio",
                     fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = AbueColors.Red
                 )
             }
         }

@@ -273,12 +273,19 @@ fun ChatScreen(
                         enabled = typedText.isNotBlank() && !isSending,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AbueColors.Green,
-                            contentColor = Color.White
+                            contentColor = Color.White,
+                            disabledContainerColor = Color(0xFFCFD8DC),
+                            disabledContentColor = Color(0xFF37474F)
                         ),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.heightIn(min = 60.dp)
                     ) {
-                        Text("Enviar", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Enviar",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (typedText.isNotBlank() && !isSending) Color.White else Color(0xFF37474F)
+                        )
                     }
                 }
             }
@@ -308,7 +315,8 @@ private fun QuickQuestionChip(
         Text(
             text = text,
             fontSize = 20.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = if (enabled) AbueColors.PrimaryDark else Color(0xFF607D8B)
         )
     }
 }

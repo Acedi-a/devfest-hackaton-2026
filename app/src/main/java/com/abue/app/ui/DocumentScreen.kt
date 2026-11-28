@@ -324,7 +324,8 @@ private fun ReminderPickerDialog(
                     Text(
                         text = "Probar llamada en 15 seg",
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                 }
 
@@ -342,7 +343,8 @@ private fun ReminderPickerDialog(
                     Text(
                         text = "Probar en 1 minuto",
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                 }
 
@@ -403,15 +405,24 @@ private fun ReminderPickerDialog(
                         }
                         onConfirmSuggested(selected)
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AbueColors.Primary,
+                        contentColor = Color.White
+                    ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("Guardar elegidos", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Guardar elegidos",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cerrar", fontSize = 20.sp)
+                Text("Cerrar", fontSize = 20.sp, color = AbueColors.PrimaryDark)
             }
         }
     )

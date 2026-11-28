@@ -45,26 +45,22 @@ private val AbueTypography = Typography(
     headlineLarge = TextStyle(
         fontSize = 32.sp,
         lineHeight = 38.sp,
-        fontWeight = FontWeight.Bold,
-        color = AbueColors.TextPrimary
+        fontWeight = FontWeight.Bold
     ),
     headlineMedium = TextStyle(
         fontSize = 28.sp,
         lineHeight = 34.sp,
-        fontWeight = FontWeight.Bold,
-        color = AbueColors.TextPrimary
+        fontWeight = FontWeight.Bold
     ),
     titleLarge = TextStyle(
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        fontWeight = FontWeight.Bold,
-        color = AbueColors.TextPrimary
+        fontWeight = FontWeight.Bold
     ),
     bodyLarge = TextStyle(
         fontSize = 22.sp,
         lineHeight = 30.sp,
-        fontWeight = FontWeight.Normal,
-        color = AbueColors.TextPrimary
+        fontWeight = FontWeight.Normal
     ),
     labelLarge = TextStyle(
         fontSize = 22.sp,
