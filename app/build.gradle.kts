@@ -13,24 +13,29 @@ val localProps = Properties().apply {
     }
 }
 
-fun readEnvKey(): String {
+fun readEnvKey(name: String): String {
     val envFile = rootProject.file(".env")
     if (!envFile.exists()) return ""
     return envFile.readLines()
         .map { it.trim() }
-        .firstOrNull { it.startsWith("GEMINI_API_KEY=") && !it.startsWith("#") }
-        ?.substringAfter("GEMINI_API_KEY=")
+        .firstOrNull { it.startsWith("$name=") && !it.startsWith("#") }
+        ?.substringAfter("$name=")
         ?.trim()
         ?.removeSurrounding("\"")
         ?.removeSurrounding("'")
         .orEmpty()
 }
 
-val geminiApiKey = localProps.getProperty("GEMINI_API_KEY")
-    ?.trim()
-    ?.takeIf { it.isNotEmpty() }
-    ?: readEnvKey()
-val escapedKey = geminiApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+fun resolveKey(name: String): String {
+    val raw = localProps.getProperty(name)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: readEnvKey(name)
+    return raw.replace("\\", "\\\\").replace("\"", "\\\"")
+}
+
+val escapedGeminiKey = resolveKey("GEMINI_API_KEY")
+val escapedTkHarborKey = resolveKey("TK_HARBOR")
 
 android {
     namespace = "com.abue.app"
@@ -43,7 +48,8 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        buildConfigField("String", "GEMINI_API_KEY", "\"$escapedKey\"")
+        buildConfigField("String", "GEMINI_API_KEY", "\"$escapedGeminiKey\"")
+        buildConfigField("String", "TK_HARBOR", "\"$escapedTkHarborKey\"")
     }
 
     buildTypes {

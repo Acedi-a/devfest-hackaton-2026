@@ -120,7 +120,8 @@ data class Reminder(
     val documentId: String?,
     val titulo: String,
     val mensajeVoz: String,
-    val triggerAtMillis: Long
+    val triggerAtMillis: Long,
+    val imagePath: String? = null
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -128,6 +129,7 @@ data class Reminder(
         put("titulo", titulo)
         put("mensaje_voz", mensajeVoz)
         put("trigger_at_millis", triggerAtMillis)
+        put("image_path", imagePath ?: JSONObject.NULL)
     }
 
     companion object {
@@ -136,7 +138,8 @@ data class Reminder(
             documentId = json.optNullableString("document_id"),
             titulo = json.optString("titulo", "Recordatorio"),
             mensajeVoz = json.optString("mensaje_voz", ""),
-            triggerAtMillis = json.optLong("trigger_at_millis", 0L)
+            triggerAtMillis = json.optLong("trigger_at_millis", 0L),
+            imagePath = json.optNullableString("image_path")
         )
     }
 }

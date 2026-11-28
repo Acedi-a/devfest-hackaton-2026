@@ -38,6 +38,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.abue.app.ai.GeminiClient
+import com.abue.app.ai.TokenHarborClient
 import com.abue.app.data.ChatMessage
 import com.abue.app.data.DocumentInfo
 import com.abue.app.data.Reminder
@@ -205,7 +206,9 @@ class MainActivity : ComponentActivity() {
                         scheduleQuickReminder(
                             delaySeconds = seconds,
                             title = screen.doc.titulo,
-                            voiceMessage = message
+                            voiceMessage = message,
+                            documentId = screen.doc.id,
+                            imagePath = screen.doc.imagePath
                         )
                     }
                 )
@@ -225,6 +228,14 @@ class MainActivity : ComponentActivity() {
                 Screen.Reminders -> RemindersScreen(
                     reminders = reminders,
                     onBack = { currentScreen = Screen.Home },
+                    onOpenDocument = { reminder ->
+                        val doc = reminder.documentId?.let { Storage.getDocument(it, this@MainActivity) }
+                        if (doc != null) {
+                            currentScreen = Screen.Document(doc)
+                        } else {
+                            errorMessage = "No encontré el papel guardado de este recordatorio."
+                        }
+                    },
                     onDeleteReminder = { reminder ->
                         ReminderScheduler.cancel(this@MainActivity, reminder.id)
                         Storage.deleteReminder(reminder.id, this@MainActivity)
@@ -355,7 +366,7 @@ class MainActivity : ComponentActivity() {
         isChatSending = true
 
         lifecycleScopeLaunch {
-            GeminiClient.chat(doc, historySnapshot, question).fold(
+            TokenHarborClient.chat(doc, historySnapshot, question).fold(
                 onSuccess = { reply ->
                     isChatSending = false
                     chatMessages.add(ChatMessage(fromUser = false, text = reply))
@@ -390,7 +401,8 @@ class MainActivity : ComponentActivity() {
                     documentId = doc.id,
                     titulo = doc.titulo,
                     mensajeVoz = item.mensajeVoz,
-                    triggerAtMillis = triggerMillis
+                    triggerAtMillis = triggerMillis,
+                    imagePath = doc.imagePath
                 )
                 Storage.saveReminder(reminder, this)
                 ReminderScheduler.schedule(this, reminder)
@@ -410,15 +422,18 @@ class MainActivity : ComponentActivity() {
     private fun scheduleQuickReminder(
         delaySeconds: Int,
         title: String,
-        voiceMessage: String
+        voiceMessage: String,
+        documentId: String? = null,
+        imagePath: String? = null
     ) {
         val triggerAt = System.currentTimeMillis() + delaySeconds * 1_000L
         val reminder = Reminder(
             id = UUID.randomUUID().toString(),
-            documentId = null,
+            documentId = documentId,
             titulo = title,
             mensajeVoz = voiceMessage,
-            triggerAtMillis = triggerAt
+            triggerAtMillis = triggerAt,
+            imagePath = imagePath
         )
         Storage.saveReminder(reminder, this)
         ReminderScheduler.schedule(this, reminder)
