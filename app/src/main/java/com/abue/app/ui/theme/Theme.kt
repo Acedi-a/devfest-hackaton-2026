@@ -12,15 +12,20 @@ import androidx.compose.ui.unit.sp
 object AbueColors {
     val Background = Color(0xFFFFF8F0)
     val Surface = Color(0xFFFFFFFF)
-    val SurfaceSoft = Color(0xFFEAF2FC)
+    val SurfaceSoft = Color(0xFFEDF4FC)
     val Primary = Color(0xFF1565C0)
+    val PrimaryDark = Color(0xFF0D47A1)
     val Green = Color(0xFF2E7D32)
+    val GreenSoft = Color(0xFFE8F5E9)
     val Red = Color(0xFFC62828)
-    val WarningBg = Color(0xFFFFF3CD)
-    val WarningText = Color(0xFF5D4000)
-    val TextPrimary = Color(0xFF1A1A1A)
-    val TextSecondary = Color(0xFF424242)
-    val Border = Color(0xFFD0D7DE)
+    val RedSoft = Color(0xFFFFEBEE)
+    val Teal = Color(0xFF00695C)
+    val WarningBg = Color(0xFFFFF6DB)
+    val WarningBorder = Color(0xFFE0A800)
+    val WarningText = Color(0xFF5C4100)
+    val TextPrimary = Color(0xFF16202A)
+    val TextSecondary = Color(0xFF4A5568)
+    val Border = Color(0xFFD8E2EE)
 }
 
 private val AbueColorScheme = lightColorScheme(

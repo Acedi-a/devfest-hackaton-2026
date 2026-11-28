@@ -1,14 +1,21 @@
 package com.abue.app.ui
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +27,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,16 +41,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abue.app.R
 import com.abue.app.data.DocumentInfo
 import com.abue.app.data.SuggestedReminder
 import com.abue.app.ui.components.BigButton
+import com.abue.app.ui.components.CategoryPill
 import com.abue.app.ui.components.TopBackBar
 import com.abue.app.ui.theme.AbueColors
 import com.abue.app.voice.Speaker
+import java.io.File
 
 @Composable
 fun DocumentScreen(
@@ -52,6 +67,17 @@ fun DocumentScreen(
     onScheduleQuickTest: (delaySeconds: Int, message: String) -> Unit
 ) {
     var showReminderModal by remember { mutableStateOf(false) }
+
+    val previewBitmap = remember(document.imagePath) {
+        runCatching {
+            val file = File(document.imagePath)
+            if (file.exists() && file.length() > 0L) {
+                BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
 
     LaunchedEffect(document.id) {
         Speaker.speak(document.resumenVoz)
@@ -72,62 +98,138 @@ fun DocumentScreen(
     ) {
         TopBackBar(title = "Su papel", onBack = onBack)
 
+        if (previewBitmap != null) {
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.5.dp, AbueColors.Border),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Image(
+                    bitmap = previewBitmap,
+                    contentDescription = "Foto del documento",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp)
+                )
+            }
+        }
+
+        // Voice Summary Card
         Card(
             colors = CardDefaults.cardColors(containerColor = AbueColors.Surface),
             border = BorderStroke(2.dp, AbueColors.Primary),
-            shape = RoundedCornerShape(20.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            shape = RoundedCornerShape(24.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                CategoryPill(tipo = document.tipo)
+
                 Text(
                     text = document.titulo,
                     fontSize = 28.sp,
                     lineHeight = 34.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AbueColors.Primary
-                )
-                Text(
-                    text = document.resumenVoz,
-                    fontSize = 23.sp,
-                    lineHeight = 31.sp,
-                    color = AbueColors.TextPrimary
+                    color = AbueColors.PrimaryDark
                 )
 
-                document.fecha?.let { InfoRow("📅 Fecha", it) }
-                document.hora?.let { InfoRow("🕐 Hora", it) }
-                document.fechaLimitePago?.let { InfoRow("📆 Pagar antes de", it) }
-                document.monto?.let { amount ->
-                    val amountText = if (amount % 1.0 == 0.0) {
-                        amount.toInt().toString()
-                    } else {
-                        amount.toString()
-                    }
-                    val currency = document.moneda.orEmpty()
-                    InfoRow("💰 Monto", "$amountText $currency".trim())
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(AbueColors.SurfaceSoft)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(6.dp)
+                            .fillMaxHeight()
+                            .background(AbueColors.Primary)
+                    )
+                    Text(
+                        text = document.resumenVoz,
+                        fontSize = 23.sp,
+                        lineHeight = 32.sp,
+                        color = AbueColors.TextPrimary,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
-                document.lugar?.let { InfoRow("📍 Lugar", it) }
-                document.institucion?.let { InfoRow("🏥 Institución", it) }
-                document.profesional?.let { InfoRow("👨‍⚕️ Profesional", it) }
+
+                BigButton(
+                    text = "Escuchar otra vez",
+                    iconRes = R.drawable.ic_speaker_wave,
+                    onClick = { Speaker.speak(document.resumenVoz) },
+                    containerColor = AbueColors.Primary
+                )
+            }
+        }
+
+        val detailRows = buildList {
+            document.fecha?.let { add("Fecha" to it) }
+            document.hora?.let { add("Hora" to it) }
+            document.fechaLimitePago?.let { add("Pagar antes de" to it) }
+            document.monto?.let { amount ->
+                val amountText = if (amount % 1.0 == 0.0) {
+                    amount.toInt().toString()
+                } else {
+                    amount.toString()
+                }
+                val currency = document.moneda.orEmpty()
+                add("Monto" to "$amountText $currency".trim())
+            }
+            document.lugar?.let { add("Lugar" to it) }
+            document.institucion?.let { add("Institución" to it) }
+            document.profesional?.let { add("Profesional" to it) }
+        }
+
+        if (detailRows.isNotEmpty()) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = AbueColors.Surface),
+                border = BorderStroke(1.5.dp, AbueColors.Border),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Datos clave",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AbueColors.TextSecondary,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    detailRows.forEachIndexed { index, (label, value) ->
+                        InfoRow(
+                            label = label,
+                            value = value,
+                            highlight = label == "Monto" || label == "Pagar antes de"
+                        )
+                        if (index < detailRows.lastIndex) {
+                            HorizontalDivider(
+                                color = AbueColors.Border,
+                                modifier = Modifier.padding(vertical = 10.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
 
         BigButton(
-            text = "🔊  Escuchar otra vez",
-            onClick = { Speaker.speak(document.resumenVoz) },
-            containerColor = AbueColors.Primary
-        )
-
-        BigButton(
-            text = "🎤  Preguntar sobre este papel",
+            text = "Preguntar sobre este papel",
+            iconRes = R.drawable.ic_mic_voice,
             onClick = onAskVoice,
-            containerColor = Color(0xFF00695C)
+            containerColor = AbueColors.Teal
         )
 
         BigButton(
-            text = "⏰  Avisarme",
+            text = "Avisarme con llamada",
+            iconRes = R.drawable.ic_alarm_clock,
             onClick = { showReminderModal = true },
             containerColor = AbueColors.Green
         )
@@ -155,23 +257,25 @@ fun DocumentScreen(
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoRow(label: String, value: String, highlight: Boolean = false) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)
+            .padding(vertical = 2.dp)
     ) {
         Text(
             text = label,
-            fontSize = 20.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             color = AbueColors.TextSecondary
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = value,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AbueColors.TextPrimary
+            fontSize = if (highlight) 26.sp else 23.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (highlight) AbueColors.PrimaryDark else AbueColors.TextPrimary
         )
     }
 }
@@ -192,11 +296,13 @@ private fun ReminderPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = AbueColors.Surface,
         title = {
             Text(
                 text = "¿Cuándo le llamamos?",
                 fontSize = 26.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = AbueColors.TextPrimary
             )
         },
         text = {
@@ -210,14 +316,15 @@ private fun ReminderPickerDialog(
                         containerColor = AbueColors.Primary,
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
                 ) {
                     Text(
-                        text = "⚡ Probar llamada en 15 seg",
+                        text = "Probar llamada en 15 seg",
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 6.dp)
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -227,14 +334,15 @@ private fun ReminderPickerDialog(
                         containerColor = AbueColors.Green,
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
                 ) {
                     Text(
-                        text = "⏰ Probar en 1 minuto",
+                        text = "Probar en 1 minuto",
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 6.dp)
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -242,36 +350,44 @@ private fun ReminderPickerDialog(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Recordatorios del papel:",
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = AbueColors.TextPrimary
                     )
                     suggestions.forEachIndexed { index, item ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            color = AbueColors.SurfaceSoft,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, AbueColors.Border),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
                                     checkedStates[index] = !checkedStates[index]
                                 }
-                                .padding(vertical = 4.dp)
                         ) {
-                            Checkbox(
-                                checked = checkedStates[index],
-                                onCheckedChange = { checkedStates[index] = it }
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = item.fechaHora.replace("T", " "),
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(10.dp)
+                            ) {
+                                Checkbox(
+                                    checked = checkedStates[index],
+                                    onCheckedChange = { checkedStates[index] = it }
                                 )
-                                Text(
-                                    text = item.mensajeVoz,
-                                    fontSize = 18.sp,
-                                    color = AbueColors.TextSecondary
-                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Column {
+                                    Text(
+                                        text = item.fechaHora.replace("T", " "),
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AbueColors.PrimaryDark
+                                    )
+                                    Text(
+                                        text = item.mensajeVoz,
+                                        fontSize = 18.sp,
+                                        lineHeight = 23.sp,
+                                        color = AbueColors.TextSecondary
+                                    )
+                                }
                             }
                         }
                     }
@@ -286,7 +402,8 @@ private fun ReminderPickerDialog(
                             checkedStates.getOrElse(index) { false }
                         }
                         onConfirmSuggested(selected)
-                    }
+                    },
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Text("Guardar elegidos", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }

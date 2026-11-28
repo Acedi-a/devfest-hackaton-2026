@@ -18,20 +18,25 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,13 +48,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abue.app.R
 import com.abue.app.reminders.CallNotifier
 import com.abue.app.reminders.ReminderScheduler
 import com.abue.app.voice.Speaker
@@ -204,15 +213,33 @@ private fun IncomingCallScreen(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "callPulse")
-    val pulseScale by infiniteTransition.animateFloat(
+    val infiniteTransition = rememberInfiniteTransition(label = "callRipple")
+    val outerScale by infiniteTransition.animateFloat(
         initialValue = 1.0f,
-        targetValue = 1.12f,
+        targetValue = 1.42f,
         animationSpec = infiniteRepeatable(
-            animation = tween(800),
+            animation = tween(1_200),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "outerScale"
+    )
+    val outerAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1_200),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "outerAlpha"
+    )
+    val avatarScale by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(750),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "pulseScale"
+        label = "avatarScale"
     )
 
     val formattedTimer = String.format("%02d:%02d", elapsedSeconds / 60, elapsedSeconds % 60)
@@ -222,7 +249,11 @@ private fun IncomingCallScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0B1F3A), Color(0xFF07111F))
+                    colors = listOf(
+                        Color(0xFF0B1E38),
+                        Color(0xFF081427),
+                        Color(0xFF050C18)
+                    )
                 )
             )
             .padding(horizontal = 24.dp, vertical = 40.dp)
@@ -235,39 +266,85 @@ private fun IncomingCallScreen(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(16.dp))
-
                 Surface(
-                    shape = CircleShape,
-                    color = Color(0xFF1565C0),
-                    modifier = Modifier
-                        .size(124.dp)
-                        .scale(if (isAnswered) 1.0f else pulseScale)
+                    shape = RoundedCornerShape(50),
+                    color = if (isAnswered) Color(0x332E7D32) else Color(0x331565C0),
+                    border = BorderStroke(
+                        1.dp,
+                        if (isAnswered) Color(0xFF66BB6A) else Color(0xFF64B5F6)
+                    )
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "💙",
-                            fontSize = 54.sp
+                    Text(
+                        text = if (isAnswered) {
+                            "EN LLAMADA · $formattedTimer"
+                        } else {
+                            "LLAMADA ENTRANTE"
+                        },
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(176.dp)
+                ) {
+                    if (!isAnswered) {
+                        Box(
+                            modifier = Modifier
+                                .size(134.dp)
+                                .scale(outerScale)
+                                .alpha(outerAlpha)
+                                .clip(CircleShape)
+                                .background(Color(0xFF42A5F5))
                         )
+                        Box(
+                            modifier = Modifier
+                                .size(144.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x2642A5F5))
+                        )
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF1565C0),
+                        border = BorderStroke(3.dp, Color(0xFF90CAF9)),
+                        modifier = Modifier
+                            .size(120.dp)
+                            .scale(if (isAnswered) 1.0f else avatarScale)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_abue_logo),
+                                contentDescription = "Abue",
+                                modifier = Modifier.size(92.dp)
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
                 Text(
-                    text = if (isAnswered) "En llamada  $formattedTimer" else "Abue te está llamando",
+                    text = "Abue",
                     color = Color.White,
-                    fontSize = 30.sp,
+                    fontSize = 36.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = title,
                     color = Color(0xFFBBDEFB),
                     fontSize = 24.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center
                 )
@@ -275,8 +352,9 @@ private fun IncomingCallScreen(
                 if (isAnswered) {
                     Spacer(modifier = Modifier.height(24.dp))
                     Surface(
-                        color = Color(0x22FFFFFF),
-                        shape = RoundedCornerShape(20.dp),
+                        color = Color(0x1FFFFFFF),
+                        border = BorderStroke(1.dp, Color(0x3DFFFFFF)),
+                        shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -302,16 +380,26 @@ private fun IncomingCallScreen(
                             containerColor = Color(0xFF2E7D32),
                             contentColor = Color.White
                         ),
-                        shape = RoundedCornerShape(20.dp),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                        shape = RoundedCornerShape(24.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(84.dp)
+                            .height(86.dp)
                     ) {
-                        Text(
-                            text = "📞  Contestar",
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_phone_call),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "Contestar",
+                                fontSize = 27.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 
@@ -321,13 +409,14 @@ private fun IncomingCallScreen(
                         containerColor = Color(0xFFC62828),
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(20.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                    shape = RoundedCornerShape(24.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(80.dp)
+                        .height(82.dp)
                 ) {
                     Text(
-                        text = "✖  Colgar",
+                        text = if (isAnswered) "Colgar llamada" else "Rechazar",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold
                     )

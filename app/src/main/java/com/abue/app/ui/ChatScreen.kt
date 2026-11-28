@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,7 +19,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,10 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abue.app.R
 import com.abue.app.data.ChatMessage
 import com.abue.app.data.DocumentInfo
 import com.abue.app.ui.components.BigButton
@@ -76,13 +83,22 @@ fun ChatScreen(
     ) {
         TopBackBar(title = "Preguntar", onBack = onBack)
 
-        Text(
-            text = document.titulo,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = AbueColors.Primary,
-            modifier = Modifier.padding(bottom = 10.dp)
-        )
+        Surface(
+            color = AbueColors.SurfaceSoft,
+            border = BorderStroke(1.dp, AbueColors.Border),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp)
+        ) {
+            Text(
+                text = document.titulo,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = AbueColors.PrimaryDark,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            )
+        }
 
         LazyColumn(
             state = listState,
@@ -93,45 +109,85 @@ fun ChatScreen(
         ) {
             if (messages.isEmpty()) {
                 item {
-                    Surface(
-                        color = AbueColors.SurfaceSoft,
-                        shape = RoundedCornerShape(18.dp),
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = AbueColors.Surface),
+                        border = BorderStroke(1.5.dp, AbueColors.Border),
+                        shape = RoundedCornerShape(22.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = "Toque el botón azul y pregunte lo que necesite, por ejemplo: \"¿Cuánto tengo que pagar?\" o \"¿A qué hora es?\".",
-                            fontSize = 22.sp,
-                            lineHeight = 30.sp,
-                            color = AbueColors.TextPrimary,
-                            modifier = Modifier.padding(18.dp)
-                        )
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Pregúnteme con su voz o toque una pregunta rápida:",
+                                fontSize = 21.sp,
+                                lineHeight = 28.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AbueColors.TextPrimary
+                            )
+                            QuickQuestionChip(
+                                text = "¿Cuánto tengo que pagar?",
+                                enabled = !isSending,
+                                onClick = { onSendQuestion("¿Cuánto tengo que pagar?") }
+                            )
+                            QuickQuestionChip(
+                                text = "¿Qué día y hora es?",
+                                enabled = !isSending,
+                                onClick = { onSendQuestion("¿Qué día y hora es?") }
+                            )
+                        }
                     }
                 }
             }
 
             items(messages) { msg ->
+                val bubbleShape = if (msg.fromUser) {
+                    RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
+                } else {
+                    RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp)
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = if (msg.fromUser) Arrangement.End else Arrangement.Start
                 ) {
                     Surface(
                         color = if (msg.fromUser) AbueColors.Primary else AbueColors.Surface,
-                        border = if (msg.fromUser) null else BorderStroke(2.dp, AbueColors.Border),
-                        shape = RoundedCornerShape(18.dp),
+                        border = if (msg.fromUser) null else BorderStroke(1.5.dp, AbueColors.Border),
+                        shadowElevation = 2.dp,
+                        shape = bubbleShape,
                         modifier = Modifier
-                            .fillMaxWidth(0.9f)
+                            .fillMaxWidth(0.90f)
                             .clickable(enabled = !msg.fromUser) {
                                 Speaker.speak(msg.text)
                             }
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text(
-                                text = if (msg.fromUser) "Usted" else "Abue 🔊",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (msg.fromUser) Color(0xFFBBDEFB) else AbueColors.Primary
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = if (msg.fromUser) "Usted" else "Abue",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (msg.fromUser) Color(0xFFBBDEFB) else AbueColors.PrimaryDark
+                                )
+                                if (!msg.fromUser) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_speaker_wave),
+                                        contentDescription = "Escuchar",
+                                        tint = AbueColors.Primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Tocar para oír",
+                                        fontSize = 16.sp,
+                                        color = AbueColors.Primary
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = msg.text,
                                 fontSize = 22.sp,
@@ -145,17 +201,27 @@ fun ChatScreen(
 
             if (isSending) {
                 item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(8.dp)
+                    Surface(
+                        color = AbueColors.Surface,
+                        border = BorderStroke(1.5.dp, AbueColors.Border),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
-                        CircularProgressIndicator(color = AbueColors.Primary)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "Pensando respuesta…",
-                            fontSize = 22.sp,
-                            color = AbueColors.TextSecondary
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                color = AbueColors.Primary,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(26.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = "Abue está pensando…",
+                                fontSize = 21.sp,
+                                color = AbueColors.TextSecondary
+                            )
+                        }
                     }
                 }
             }
@@ -163,46 +229,86 @@ fun ChatScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        BigButton(
-            text = "🎤  Hablar para preguntar",
-            onClick = onVoiceAsk,
-            enabled = !isSending,
-            containerColor = AbueColors.Primary
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
+        Card(
+            colors = CardDefaults.cardColors(containerColor = AbueColors.Surface),
+            border = BorderStroke(1.5.dp, AbueColors.Border),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            shape = RoundedCornerShape(22.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            OutlinedTextField(
-                value = typedText,
-                onValueChange = { typedText = it },
-                placeholder = { Text("O escriba aquí…", fontSize = 20.sp) },
-                textStyle = TextStyle(fontSize = 22.sp),
-                singleLine = true,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Button(
-                onClick = {
-                    val q = typedText.trim()
-                    if (q.isNotEmpty() && !isSending) {
-                        typedText = ""
-                        onSendQuestion(q)
-                    }
-                },
-                enabled = typedText.isNotBlank() && !isSending,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AbueColors.Green,
-                    contentColor = Color.White
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.heightIn(min = 60.dp)
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Enviar", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                BigButton(
+                    text = "Hablar para preguntar",
+                    iconRes = R.drawable.ic_mic_voice,
+                    onClick = onVoiceAsk,
+                    enabled = !isSending,
+                    containerColor = AbueColors.Primary
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = typedText,
+                        onValueChange = { typedText = it },
+                        placeholder = { Text("O escriba aquí…", fontSize = 20.sp) },
+                        textStyle = TextStyle(fontSize = 22.sp),
+                        shape = RoundedCornerShape(16.dp),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Button(
+                        onClick = {
+                            val q = typedText.trim()
+                            if (q.isNotEmpty() && !isSending) {
+                                typedText = ""
+                                onSendQuestion(q)
+                            }
+                        },
+                        enabled = typedText.isNotBlank() && !isSending,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AbueColors.Green,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.heightIn(min = 60.dp)
+                    ) {
+                        Text("Enviar", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun QuickQuestionChip(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, AbueColors.Primary),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = AbueColors.SurfaceSoft,
+            contentColor = AbueColors.PrimaryDark
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 58.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
