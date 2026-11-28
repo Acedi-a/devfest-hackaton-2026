@@ -320,7 +320,8 @@ class MainActivity : ComponentActivity() {
             val prepared = GeminiClient.prepareImage(this, uri)
             prepared.fold(
                 onSuccess = { (savedPath, base64) ->
-                    GeminiClient.analyzeImage(savedPath, base64).fold(
+                    // GeminiClient.analyzeImage(savedPath, base64) comentado por saturación 503 en Gemini 3.8
+                    TokenHarborClient.analyzeImage(savedPath, base64).fold(
                         onSuccess = { doc ->
                             Storage.saveDocument(doc, this)
                             currentScreen = Screen.Document(doc)
